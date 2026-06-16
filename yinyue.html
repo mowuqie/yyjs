@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>云音 - 在线音乐播放器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+        }
+        /* 播放器容器 */
+        .music-box {
+            width: 420px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        /* 封面图 */
+        .cover {
+            width: 100%;
+            height: 300px;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s;
+        }
+        .cover img.play-animate {
+            animation: rotate 12s linear infinite;
+        }
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        /* 歌曲信息 */
+        .song-info {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .song-name {
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+        .singer {
+            color: #aaa;
+            font-size: 14px;
+        }
+        /* 进度条 */
+        .progress-wrap {
+            margin-bottom: 20px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 5px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .progress {
+            height: 100%;
+            width: 0%;
+            background: #ff477e;
+            border-radius: 5px;
+        }
+        .time-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #bbb;
+            margin-top: 6px;
+        }
+        /* 控制按钮 */
+        .control {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            margin-bottom: 20px;
+        }
+        .control button {
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 28px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .control button:hover {
+            color: #ff477e;
+        }
+        .play-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #ff477e !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        /* 音量 */
+        .volume {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        .volume input {
+            flex: 1;
+        }
+        /* 歌单列表 */
+        .song-list h3 {
+            margin-bottom: 12px;
+            font-size: 16px;
+            border-left: 4px solid #ff477e;
+            padding-left: 8px;
+        }
+        .list-item {
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 6px;
+            transition: background 0.2s;
+            font-size: 14px;
+        }
+        .list-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .list-item.active {
+            background: rgba(255, 71, 126, 0.3);
+            color: #ff477e;
+        }
+    </style>
+    <!-- 图标CDN -->
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="music-box">
+        <!-- 封面 -->
+        <div class="cover">
+            <img id="coverImg" src="https://picsum.photos/id/1039/500/500" alt="歌曲封面">
+        </div>
+        <!-- 歌曲名歌手 -->
+        <div class="song-info">
+            <h2 class="song-name" id="songName">起风了</h2>
+            <p class="singer" id="singer">买辣椒也用券</p>
+        </div>
+        <!-- 进度条 -->
+        <div class="progress-wrap">
+            <div class="progress-bar" id="progressBar">
+                <div class="progress" id="progress"></div>
+            </div>
+            <div class="time-text">
+                <span id="currentTime">00:00</span>
+                <span id="totalTime">04:32</span>
+            </div>
+        </div>
+        <!-- 播放控制 -->
+        <div class="control">
+            <button id="prevBtn"><i class="fas fa-step-backward"></i></button>
+            <button class="play-btn" id="playBtn">
+                <i class="fas fa-play" id="playIcon"></i>
+            </button>
+            <button id="nextBtn"><i class="fas fa-step-forward"></i></button>
+        </div>
+        <!-- 音量调节 -->
+        <div class="volume">
+            <i class="fas fa-volume-up"></i>
+            <input type="range" id="volume" min="0" max="1" step="0.01" value="0.6">
+        </div>
+        <!-- 歌曲列表 -->
+        <div class="song-list">
+            <h3>歌曲列表</h3>
+            <div id="listBox">
+                <div class="list-item active" data-index="0">起风了 - 买辣椒也用券</div>
+                <div class="list-item" data-index="1">稻香 - 周杰伦</div>
+                <div class="list-item" data-index="2">七里香 - 周杰伦</div>
+                <div class="list-item" data-index="3">孤勇者 - 陈奕迅</div>
+            </div>
+        </div>
+        <!-- 音频标签 -->
+        <audio id="audio" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3">
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const audio = document.getElementById('audio');
+        const playBtn = document.getElementById('playBtn');
+        const playIcon = document.getElementById('playIcon');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progressBar = document.getElementById('progressBar');
+        const progress = document.getElementById('progress');
+        const currentTime = document.getElementById('currentTime');
+        const totalTime = document.getElementById('totalTime');
+        const volumeInput = document.getElementById('volume');
+        const coverImg = document.getElementById('coverImg');
+        const songName = document.getElementById('songName');
+        const singer = document.getElementById('singer');
+        const listItems = document.querySelectorAll('.list-item');
+
+        // 歌曲数据
+        const songData = [
+            {
+                name: "起风了",
+                singer: "买辣椒也用券",
+                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+                cover: "https://picsum.photos/id/1039/500/500"
+            },
+            {
+                name: "稻香",
+                singer: "周杰伦",
+                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+                cover: "https://picsum.photos/id/1040/500/500"
+            },
+            {
+                name: "七里香",
+                singer: "周杰伦",
+                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+                cover: "https://picsum.photos/id/1041/500/500"
+            },
+            {
+                name: "孤勇者",
+                singer: "陈奕迅",
+                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
+                cover: "https://picsum.photos/id/1042/500/500"
+            }
+        ]
+        let nowIndex = 0;
+        audio.volume = 0.6;
+
+        // 切换歌曲函数
+        function loadSong(index) {
+            const song = songData[index];
+            audio.src = song.src;
+            songName.innerText = song.name;
+            singer.innerText = song.singer;
+            coverImg.src = song.cover;
+            // 列表激活样式
+            listItems.forEach(item => item.classList.remove('active'));
+            listItems[index].classList.add('active');
+        }
+
+        // 格式化时间 秒转 00:00
+        function formatTime(time) {
+            let min = Math.floor(time / 60);
+            let sec = Math.floor(time % 60);
+            min = min < 10 ? '0' + min : min;
+            sec = sec < 10 ? '0' + sec : sec;
+            return `${min}:${sec}`;
+        }
+
+        // 播放暂停切换
+        playBtn.addEventListener('click', () => {
+            if(audio.paused) {
+                audio.play();
+                playIcon.classList.replace('fa-play', 'fa-pause');
+                coverImg.classList.add('play-animate');
+            } else {
+                audio.pause();
+                playIcon.classList.replace('fa-pause', 'fa-play');
+                coverImg.classList.remove('play-animate');
+            }
+        })
+
+        // 上一首
+        prevBtn.addEventListener('click', () => {
+            nowIndex--;
+            if(nowIndex < 0) nowIndex = songData.length - 1;
+            loadSong(nowIndex);
+            audio.play();
+            playIcon.classList.replace('fa-play', 'fa-pause');
+            coverImg.classList.add('play-animate');
+        })
+
+        // 下一首
+        nextBtn.addEventListener('click', () => {
+            nowIndex++;
+            if(nowIndex >= songData.length) nowIndex = 0;
+            loadSong(nowIndex);
+            audio.play();
+            playIcon.classList.replace('fa-play', 'fa-pause');
+            coverImg.classList.add('play-animate');
+        })
+
+        // 进度实时更新
+        audio.addEventListener('timeupdate', () => {
+            let percent = (audio.currentTime / audio.duration) * 100;
+            progress.style.width = percent + '%';
+            currentTime.innerText = formatTime(audio.currentTime);
+        })
+
+        // 音频加载完成获取总时长
+        audio.addEventListener('loadedmetadata', () => {
+            totalTime.innerText = formatTime(audio.duration);
+        })
+
+        // 点击进度条跳转播放
+        progressBar.addEventListener('click', (e) => {
+            let barWidth = progressBar.clientWidth;
+            let clickX = e.offsetX;
+            audio.currentTime = (clickX / barWidth) * audio.duration;
+        })
+
+        // 音量调节
+        volumeInput.addEventListener('input', () => {
+            audio.volume = volumeInput.value;
+        })
+
+        // 歌曲播放结束自动下一首
+        audio.addEventListener('ended', () => {
+            nowIndex++;
+            if(nowIndex >= songData.length) nowIndex = 0;
+            loadSong(nowIndex);
+            audio.play();
+        })
+
+        // 点击歌单切换歌曲
+        listItems.forEach(item => {
+            item.addEventListener('click', () => {
+                nowIndex = Number(item.dataset.index);
+                loadSong(nowIndex);
+                audio.play();
+                playIcon.classList.replace('fa-play', 'fa-pause');
+                coverImg.classList.add('play-animate');
+            })
+        })
+    </script>
+</body>
+</html>
